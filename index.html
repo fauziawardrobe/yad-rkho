@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yad Rkho</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f6fa;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #4A90E2;
+      color: #fff;
+      text-align: center;
+      padding: 15px;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .container {
+      max-width: 700px;
+      margin: 20px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      background: #4A90E2;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover { background: #357ABD; }
+    .entry {
+      background: #f9fafc;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 10px 0;
+    }
+    .entry h3 { margin: 0 0 5px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>Yad Rkho 📖</header>
+
+  <div class="container" id="loginBox">
+    <h2>Login</h2>
+    <input type="email" id="email" placeholder="Enter your email" required>
+    <button onclick="login()">Login</button>
+  </div>
+
+  <div class="container hidden" id="mainBox">
+    <h2>Save Your Memory</h2>
+    <input type="text" id="title" placeholder="Title (required)">
+    <textarea id="description" placeholder="Description (optional)"></textarea>
+    <textarea id="text" placeholder="Text / Notes"></textarea>
+    <input type="url" id="link" placeholder="Paste any link (optional)">
+    <input type="file" id="fileInput" accept="image/*,video/*">
+    <button onclick="saveMemory()">Save</button>
+
+    <h2>Saved Memories</h2>
+    <div id="memories"></div>
+  </div>
+
+  <script>
+    let userEmail = "";
+
+    function login() {
+      const email = document.getElementById("email").value.trim();
+      if(email === ""){
+        alert("Email is required");
+        return;
+      }
+      userEmail = email;
+      localStorage.setItem("yad_rkho_user", email);
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("mainBox").classList.remove("hidden");
+      loadMemories();
+    }
+
+    function saveMemory(){
+      const title = document.getElementById("title").value.trim();
+      if(title === ""){
+        alert("Title is required");
+        return;
+      }
+
+      const description = document.getElementById("description").value.trim();
+      const text = document.getElementById("text").value.trim();
+      const link = document.getElementById("link").value.trim();
+      const fileInput = document.getElementById("fileInput").files[0];
+
+      let fileData = "";
+      if(fileInput){
+        const reader = new FileReader();
+        reader.onload = function(e){
+          fileData = e.target.result;
+          saveToStorage(title, description, text, link, fileData, fileInput.type);
+        };
+        reader.readAsDataURL(fileInput);
+      } else {
+        saveToStorage(title, description, text, link, fileData, "");
+      }
+    }
+
+    function saveToStorage(title, description, text, link, fileData, fileType){
+      const memory = {title, description, text, link, fileData, fileType, date: new Date().toLocaleString()};
+      let memories = JSON.parse(localStorage.getItem(userEmail+"_memories")) || [];
+      memories.push(memory);
+      localStorage.setItem(userEmail+"_memories", JSON.stringify(memories));
+      displayMemories(memories);
+
+      document.getElementById("title").value = "";
+      document.getElementById("description").value = "";
+      document.getElementById("text").value = "";
+      document.getElementById("link").value = "";
+      document.getElementById("fileInput").value = "";
+    }
+
+    function loadMemories(){
+      let memories = JSON.parse(localStorage.getItem(userEmail+"_memories")) || [];
+      displayMemories(memories);
+    }
+
+    function displayMemories(memories){
+      const container = document.getElementById("memories");
+      container.innerHTML = "";
+      memories.forEach(mem => {
+        let div = document.createElement("div");
+        div.classList.add("entry");
+        div.innerHTML = `<h3>${mem.title}</h3>
+                         <p>${mem.description || ''}</p>
+                         <p>${mem.text || ''}</p>
+                         ${mem.link ? `<a href="${mem.link}" target="_blank">${mem.link}</a>` : ''}
+                         ${mem.fileData ? (mem.fileType.startsWith('image') ? `<img src="${mem.fileData}" width="200">` : `<video controls width="250"><source src="${mem.fileData}" type="${mem.fileType}"></video>`) : ''}
+                         <small>Saved on: ${mem.date}</small>`;
+        container.appendChild(div);
+      });
+    }
+
+    window.onload = function(){
+      const savedUser = localStorage.getItem("yad_rkho_user");
+      if(savedUser){
+        userEmail = savedUser;
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("mainBox").classList.remove("hidden");
+        loadMemories();
+      }
+    }
+  </script>
+</body>
+</html>
